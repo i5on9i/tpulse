@@ -1,7 +1,7 @@
 # SPEC.md — TPulse (주식 목표가(TP) PWA)
 
 > Single source of truth. 이 문서가 바뀌지 않으면 코드는 이 문서대로 동작한다.
-> 상태: v1.3.1 (2026-12-14) — prices.json 갱신 전제조건(data/stocks.json) + 실패 시 기존값 보존 명시
+> 상태: v1.3 (2026-12-14) — prices.json 현재가 갱신 방식 추가 (GitHub Actions → prices.json → PWA)
 > 범위: UI 디자인 목업에서 시작한 요구사항 + PWA / 로컬 DB / TP 수집 / 백업까지 정리한 버전
 
 ---
@@ -204,7 +204,7 @@
 - GitHub Actions가 하루 1~2번 (예: 장 마감 후)만 잠깐 실행되어 TP 후보를 긁는다
 - 결과는 `tp.json` 같은 정적 파일로 저장되어 GitHub Pages / Cloudflare Pages에 올려진다
 - 폰 PWA는 앱을 열 때 / "새 TP 확인" 버튼을 누를 때 그 `tp.json`만 받아온다
-- 현재가도 같은 패턴으로 처리한다: GitHub Actions가 `prices.json`을 생성하고, PWA는 앱 열 때 / "[현재가 업데이트]" 버튼을 누를 때 그 파일만 받아온다. 폰이 시세를 직접 긁지 않는다 (CORS / 차단 문제 회피). `prices.json` 형식: `{generatedAt, source, prices: [{code, name, currentPrice, change, changeRate, updatedAt}]}`. 가져오기 실패 시 마지막 저장값 + `priceUpdatedAt`을 그대로 표시하고 앱이 멈추지 않는다. 대상은 `data/stocks.json`의 관심종목만으로 제한하고, 빈도는 하루 1~2번(예: KST 08:30, 16:00, 평일)으로 제한한다. `data/stocks.json`이 없으면 `scripts/fetch_prices.py`는 시작 전에 중단되므로 이 파일이 prices.json 생성의 전제조건이다. 가져오기 실패 시 해당 종목은 마지막 저장값으로 유지하고, 전 종목 실패 시 기존 `prices.json`을 덮지 않는다
+- 현재가도 같은 패턴으로 처리한다: GitHub Actions가 `prices.json`을 생성하고, PWA는 앱 열 때 / "[현재가 업데이트]" 버튼을 누를 때 그 파일만 받아온다. 폰이 시세를 직접 긁지 않는다 (CORS / 차단 문제 회피). `prices.json` 형식: `{generatedAt, source, prices: [{code, name, currentPrice, change, changeRate, updatedAt}]}`. 가져오기 실패 시 마지막 저장값 + `priceUpdatedAt`을 그대로 표시하고 앱이 멈추지 않는다. 대상은 `data/stocks.json`의 관심종목만으로 제한하고, 빈도는 하루 1~2번(예: KST 08:30, 16:00, 평일)으로 제한한다
 - 완전 자동 저장이 아니라, **"새로 나온 리포트 목록 보여주기 → 사용자가 확인하고 저장"** 방식
 - 출처 URL, 리포트 날짜를 같이 저장
 - 긁는 빈도는 하루 1~2번, 필요한 종목만으로 제한한다. TP는 실시간 데이터가 아니므로 이 정도로 충분하다
