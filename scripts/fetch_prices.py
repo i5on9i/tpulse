@@ -8,14 +8,14 @@ def fetch_one(code):
     url=f"https://polling.finance.naver.com/api/realtime?query=SERVICE_ITEM:{code}"
     req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Referer":"https://finance.naver.com/"})
     with urllib.request.urlopen(req,timeout=10) as r: data=json.loads(r.read().decode())
-    # Naver polling: result.areas[0].datas[0] ¿¡ nv(ÇöÀç°¡)/cv(ÀüÀÏ´ëºñ)/cr(µî¶ô·ü)
+    # Naver polling: result.areas[0].datas[0] ì— nv(í˜„ìž¬ê°€)/cv(ì „ì¼ëŒ€ë¹„)/cr(ë“±ë½ë¥ )
     it=data["result"]["areas"][0]["datas"][0]
     return {"code":code,"currentPrice":int(float(it["nv"])),"change":int(float(it["cv"])),"changeRate":float(it["cr"]),"updatedAt":datetime.now(KST).strftime("%Y-%m-%d %H:%M")}
 def main():
     stocks_path=BASE/"data/stocks.json"
     if not stocks_path.exists():
-        print(f"FAIL: {stocks_path} ¾øÀ½. data/stocks.jsonÀ» ¸ÕÀú ¸¸µé °Í (SPEC 7.2). prices.jsonÀ» µ¤Áö ¾ÊÀ½.")
-        return 0  # ±âÁ¸ prices.json º¸Á¸: ¿öÅ©ÇÃ·Î¿ì¸¦ ½ÇÆÐ·Î ¸¸µéÁö ¾ÊÀ½
+        print(f"FAIL: {stocks_path} ì—†ìŒ. data/stocks.jsonì„ ë¨¼ì € ë§Œë“¤ ê²ƒ (SPEC 7.2). prices.jsonì„ ë®ì§€ ì•ŠìŒ.")
+        return 0  # ê¸°ì¡´ prices.json ë³´ì¡´: ì›Œí¬í”Œë¡œìš°ë¥¼ ì‹¤íŒ¨ë¡œ ë§Œë“¤ì§€ ì•ŠìŒ
     stocks=json.loads(stocks_path.read_text(encoding="utf-8"))
     out_path=BASE/"public/prices.json"
     prev={}
@@ -28,13 +28,13 @@ def main():
             p=fetch_one(s["code"]); p["name"]=s["name"]; out.append(p)
         except Exception as e:
             print(f"FAIL {s['code']}: {e}")
-            if s["code"] in prev:  # ÇØ´ç Á¾¸ñ¸¸ ¸¶Áö¸· ÀúÀå°ªÀ¸·Î À¯Áö
-                out.append(prev[s["code"]]); print(f"KEEP {s['code']}: ¸¶Áö¸· ÀúÀå°ª À¯Áö")
+            if s["code"] in prev:  # í•´ë‹¹ ì¢…ëª©ë§Œ ë§ˆì§€ë§‰ ì €ìž¥ê°’ìœ¼ë¡œ ìœ ì§€
+                out.append(prev[s["code"]]); print(f"KEEP {s['code']}: ë§ˆì§€ë§‰ ì €ìž¥ê°’ ìœ ì§€")
         time.sleep(0.5)
     if not out:
-        print("FAIL: °¡Á®¿Â °¡°ÝÀÌ 0°Ç. ±âÁ¸ prices.jsonÀ» µ¤Áö ¾ÊÀ½.")
+        print("FAIL: ê°€ì ¸ì˜¨ ê°€ê²©ì´ 0ê±´. ê¸°ì¡´ prices.jsonì„ ë®ì§€ ì•ŠìŒ.")
         return 0
     out_path.parent.mkdir(exist_ok=True)
     out_path.write_text(json.dumps({"generatedAt":datetime.now(KST).strftime("%Y-%m-%d %H:%M"),"source":"naver-finance-polling","prices":out},ensure_ascii=False,indent=2),encoding="utf-8")
-    print(f"OK: {len(out)}/{len(stocks)}°Ç -> {out_path}")
+    print(f"OK: {len(out)}/{len(stocks)}ê±´ -> {out_path}")
 if __name__=="__main__": sys.exit(main())
