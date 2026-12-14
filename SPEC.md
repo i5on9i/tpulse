@@ -1,7 +1,7 @@
 # SPEC.md — TPulse (주식 목표가(TP) PWA)
 
 > Single source of truth. 이 문서가 바뀌지 않으면 코드는 이 문서대로 동작한다.
-> 상태: v1.3.3 (2026-12-14) — 네이버 응답 CP949 디코딩 폴백 + 빈 파일 작성 금지 + 로컬 mock 테스트
+> 상태: v1.3 (2026-12-14) — prices.json 현재가 갱신 방식 추가 (GitHub Actions → prices.json → PWA)
 > 범위: UI 디자인 목업에서 시작한 요구사항 + PWA / 로컬 DB / TP 수집 / 백업까지 정리한 버전
 > 테스트 방법은 README.md의 "테스트 — push 전에 로컬에서 먼저"를 따른다
 
@@ -146,6 +146,7 @@
 - **앱 파일을 내려주는 곳 (정적 호스팅)은 필요함**
   - HTML / JS / CSS 파일을 올려두는 곳이면 충분
   - 후보: GitHub Pages, Cloudflare Pages, Netlify, Vercel, NAS / 집 서버
+  - GitHub Pages로 배포 시: Pages Source는 GitHub Actions로 설정하고, Vite `base`는 `./`로 한다(프로젝트 사이트는 `/tpulse/` 아래에서 서빙됨). `package-lock.json`이 없으면 배포 워크플로우는 `npm ci`가 아니라 `npm install`을 쓴다
   - DB 없음, 계산 없음. 파일만 제공
 - 폰에 `index.html`만 넣어두고 여는 방식은 PWA 설치 / Service Worker / 오프라인이 깨질 수 있어 실사용으로 비추천
 - PC에서 임시로 `python -m http.server` 등으로 켜서 받는 방식은 테스트용으로만 사용
