@@ -1,7 +1,8 @@
 # SPEC.md — TPulse (주식 목표가(TP) PWA)
 
 > Single source of truth. 이 문서가 바뀌지 않으면 코드는 이 문서대로 동작한다.
-> 상태: v1.3 (2026-12-14) — prices.json 현재가 갱신 방식 추가 (GitHub Actions → prices.json → PWA)
+> 상태: v1.4.1 (2026-12-15) — Capacitor APK 1순위, 앱 안 SQLite, 앱 안에서 직접 현재가 가져오기 (GitHub Pages / prices.json / GitHub Actions 흐름 폐기)
+> 변경 이력 v1.4.1: A안 채택 — `android/`는 git에 넣지 않고 `cap add android`로 생성. 9.4 / 11절 모순만 최소 diff로 수정. GitHub Actions 미사용 확정 — `scripts/*.py`는 보관용으로 이동, `scripts/*.ps1`만 로컬 빌드용으로 남김. 그 외 요구사항 변경 없음. — Capacitor APK 1순위, 앱 안 SQLite, 앱 안에서 직접 현재가 가져오기 (GitHub Pages / prices.json / GitHub Actions 흐름 폐기)
 > 범위: UI 디자인 목업에서 시작한 요구사항 + PWA / 로컬 DB / TP 수집 / 백업까지 정리한 버전
 > 테스트 방법은 README.md의 "테스트 — push 전에 로컬에서 먼저"를 따른다
 
@@ -129,61 +130,67 @@
   - 둘 다 병기하는 방식 (예: `12/12 · 2일 전`)
 - 최종 표기 방식은 사용하면서 결정. SPEC 변경 시 이 항목만 최소 diff로 수정
 
-## 6. PWA 구성
+## 6. 앱 형태: Capacitor APK (1순위)
 
-### 6.1 왜 PWA인가
+### 6.1 왜 APK인가
 
-- 폰에서 자주 열어서 한눈에 보는 용도에 적합
-- 홈 화면에 추가하면 앱처럼 실행 가능
-- 오프라인에서도 저장된 데이터 열람 가능
-- 로컬 DB 사용, 서버 없이 동작 가능
-- APK처럼 새로 설치할 필요 없이 새로고침으로 업데이트 가능
+- 혼자만 쓰는 안드로이드 앱이다. Play 스토어 배포 안 함. APK 파일 직접 설치(사이드로드)로 쓴다
+- PWA는 CORS 때문에 네이버를 직접 긁지 못했지만, APK(네이티브)에서는 직접 가져올 수 있다
+- 서버 없음. GitHub Pages / Cloudflare Workers / Supabase / Termux 서버 모두 만들지 않는다
+- 오프라인에서도 저장된 데이터 열람 가능. 서버가 죽으면 앱이 죽는 구조가 아니다
+- 백그라운드 자동 수집 안 함 (11절 유지). 현재가는 앱 열 때 + [현재가 업데이트] 버튼으로만 갱신한다
 
-### 6.2 서버 개념 정리
+### 6.2 서버 개념 정리 (폐기됨)
 
-- **데이터를 처리하는 백엔드 서버는 필요 없음**
-  - TP 저장, 계산, 화면 렌더링은 전부 폰 안에서 동작
-- **앱 파일을 내려주는 곳 (정적 호스팅)은 필요함**
-  - HTML / JS / CSS 파일을 올려두는 곳이면 충분
-  - 후보: GitHub Pages, Cloudflare Pages, Netlify, Vercel, NAS / 집 서버
-  - GitHub Pages로 배포 시: Pages Source는 GitHub Actions로 설정하고, Vite `base`는 `./`로 한다(프로젝트 사이트는 `/tpulse/` 아래에서 서빙됨). `package-lock.json`이 없으면 배포 워크플로우는 `npm ci`가 아니라 `npm install`을 쓴다
-  - DB 없음, 계산 없음. 파일만 제공
-- 폰에 `index.html`만 넣어두고 여는 방식은 PWA 설치 / Service Worker / 오프라인이 깨질 수 있어 실사용으로 비추천
-- PC에서 임시로 `python -m http.server` 등으로 켜서 받는 방식은 테스트용으로만 사용
+- **백엔드 서버 없음. 정적 호스팅도 없음.** GitHub Pages 배포 흐름은 폐기한다
+- TP 저장, 계산, 화면 렌더링, 현재가 가져오기는 전부 폰 안(APK)에서 동작한다
+- GitHub Actions → prices.json → PWA 흐름도 폐기한다. prices.json은 더 이상 현재가 원본이 아니다
 
 ### 6.3 기술 스택 (제안)
 
 - 프론트: Vite + React + TypeScript
 - UI 기준: 폰 390px
-- 로컬 DB: IndexedDB + Dexie.js
-- 호스팅: 정적 호스팅 (GitHub Pages 또는 Cloudflare Pages)
-- 백엔드: 없음 (1단계)
+- 앱 껍데기: Capacitor (안드로이드 APK)
+- 로컬 DB: 앱 안 SQLite (`@capacitor-community/sqlite`). IndexedDB / Dexie.js는 사용하지 않는다. 웹(브라우저)에서 열 때는 localStorage 폴백으로 동작한다
+- 호스팅: 없음. APK 직접 설치
+- 백엔드: 없음
 
-### 6.4 PWA 한계 (미리 인지)
+### 6.4 APK 한계 (미리 인지)
 
 - **백그라운드 자동 수집 안 됨**
   - 앱을 안 열어두면 알아서 TP를 긁어오지 못함
   - 동작 방식: 앱 열 때 + "새 TP 확인" 버튼 누를 때 업데이트
   - APK로 가도 백그라운드 크롤링은 배터리 / 권한 문제로 추천하지 않음
-- **웹에서 직접 긁어오기는 CORS 등으로 막히는 경우가 많음**
-  - 네이버 금융 등 외부 사이트는 브라우저에서 직접 긁으면 막힐 수 있음
-  - 1단계는 수동 입력 / CSV 붙여넣기로 진행
-  - 2단계는 GitHub Actions 방식 (7.2 참조)으로 해결. 폰이 직접 긁지 않는다
-  - 대안으로 Cloudflare Workers (요청 시에만 실행되는 작은 서버리스)를 검토할 수 있으나, 1순위는 GitHub Actions이다
-  - 무료 CORS 프록시를 경유하는 방식은 불안정하고 언제 막힐지 몰라 실사용으로 사용하지 않는다
+- **현재가 가져오기: APK에서는 CORS가 없다**
+  - APK(네이티브)에서는 네이버 금융 polling API를 앱 안에서 직접 호출한다
+  - 웹(브라우저)에서 열 때는 CORS 때문에 직접 호출이 막힐 수 있어 `./prices.json` 폴백을 쓴다. 웹은 개발 / 확인용이다
+  - 무료 CORS 프록시는 실사용으로 사용하지 않는다
 - **푸시 알림은 제한적**
   - iOS에서는 거의 안 되고, 안드로이드에서도 설정 필요
   - "TP 바뀌면 알림"은 1단계에서 제외
 
-### 6.5 APK 전환 (후순위)
+### 6.5 APK 빌드 (1순위, Capacitor)
 
-- PWA가 완성된 뒤, 정말 필요해지면 같은 코드 그대로 Capacitor로 감싸서 APK로 만들 수 있음
-- UI / 로직을 다시 만들 필요 없음
+- 지금 PWA 코드를 그대로 Capacitor로 감싸서 APK로 만든다. UI / 로직을 다시 만들 필요 없음
+- Capacitor가 무거워지는 지점(초 단위 실시간 스트리밍, 수만 건을 한 번에 그리기, 앱 꺼져 있어도 계속 수집)은 이 앱에서 하지 않는다 (11절)
+- 배포: Play 스토어 안 함. APK 파일 직접 설치
 - APK가 필요한 경우:
   - Play 스토어에 올려야 할 때
   - 백그라운드에서 계속 돌려야 할 때
   - 네이티브 기능이 많이 필요할 때
 - 현재는 셋 다 해당하지 않으므로, 1단계는 PWA로만 진행
+
+### 6.6 android/ 관리 규칙 (A안)
+- `android/`는 Capacitor 생성물이다. git에 커밋하지 않는다 (`.gitignore`에 `android/` 포함)
+- 새로 클론했으면 `scripts/setup-env.ps1`이 `android/`가 없을 때 `npx cap add android`를 실행한다
+- `android/` 안의 Java/Kotlin 파일은 직접 수정하지 않는다. 네이티브 기능이 필요하면 Capacitor 플러그인으로 해결한다
+- `android/variables.gradle`의 `compileSdkVersion / targetSdkVersion`은 Capacitor 기본값(현재 35)을 유지한다. SDK가 없으면 SDK 35를 설치하는 것이 정석이다
+- `android/`를 지우고 다시 만들어도 웹 코드(`src/`, `capacitor.config.ts`, `package.json`)만 있으면 복원된다
+
+### 6.7 스크립트 구분 (GitHub Actions 미사용)
+- GitHub Actions는 더 이상 쓰지 않는다. `.github/workflows/`가 남아 있으면 삭제 대상이다
+- `scripts/*.py` (`fetch_prices.py`, `test_prices_local.py`)는 구 Actions 흐름용이라 `docs/archive/legacy-actions/`로 이동, 보관만 한다. 실행하지 않는다
+- `scripts/*.ps1`만 로컬 Windows 빌드용으로 남긴다. `scripts/` 안에 `windows/` 하위 폴더를 만들지 않는다
 
 ## 7. TP 데이터 수집 / 업데이트
 
@@ -201,13 +208,12 @@
 - 엑셀 / CSV 붙여넣기로 여러 개 한 번에 입력
 - 데이터가 하나도 없을 때 앱이 멈추지 않게, 이 방식이 무조건 있어야 함
 
-**2단계: 반자동 수집 (GitHub Actions + 정적 JSON)**
-- 서버를 24시간 띄우지 않는다. 폰 PWA가 직접 긁지 않는다 (CORS / 차단 문제)
-- GitHub Actions가 하루 1~2번 (예: 장 마감 후)만 잠깐 실행되어 TP 후보를 긁는다
-- 결과는 `tp.json` 같은 정적 파일로 저장되어 GitHub Pages / Cloudflare Pages에 올려진다
-- 폰 PWA는 앱을 열 때 / "새 TP 확인" 버튼을 누를 때 그 `tp.json`만 받아온다
-- 현재가도 같은 패턴으로 처리한다: GitHub Actions가 `prices.json`을 생성하고, PWA는 앱 열 때 / "[현재가 업데이트]" 버튼을 누를 때 그 파일만 받아온다. 폰이 시세를 직접 긁지 않는다 (CORS / 차단 문제 회피). `prices.json` 형식: `{generatedAt, source, prices: [{code, name, currentPrice, change, changeRate, updatedAt}]}`. 가져오기 실패 시 마지막 저장값 + `priceUpdatedAt`을 그대로 표시하고 앱이 멈추지 않는다. 대상은 `data/stocks.json`의 관심종목만으로 제한하고, 빈도는 하루 1~2번(예: KST 08:30, 16:00, 평일)으로 제한한다
-- 완전 자동 저장이 아니라, **"새로 나온 리포트 목록 보여주기 → 사용자가 확인하고 저장"** 방식
+**2단계: 앱 안에서 직접 가져오기 (APK, Capacitor)**
+- 서버 / GitHub Actions / 정적 JSON을 거치지 않는다. APK가 네이버 금융 polling API를 직접 호출한다
+- 현재가: 앱 열 때 + "[현재가 업데이트]" 버튼을 누를 때만 가져온다. 백그라운드 자동 갱신 안 함. 대상은 앱 안 관심종목(내가 추가한 종목 포함)만으로 제한하고, 빈도는 하루 1~2번 수준으로 쓴다
+- 현재가 응답 형식(앱 안 파싱 기준): `result.areas[0].datas[0]`의 `nv`(현재가), `cv`(전일 대비), `cr`(등락률). 인코딩은 UTF-8 실패 시 CP949로 다시 디코딩한다 (`scripts/fetch_prices.py`와 동일 로직)
+- 가져오기 실패 시 마지막 저장값 + `priceUpdatedAt`을 그대로 표시하고 앱이 멈추지 않는다. 실패한 종목은 기존 값을 유지한다
+- TP 후보 수집도 같은 원칙이다. 완전 자동 저장이 아니라, **"새로 나온 리포트 목록 보여주기 → 사용자가 확인하고 저장"** 방식
 - 출처 URL, 리포트 날짜를 같이 저장
 - 긁는 빈도는 하루 1~2번, 필요한 종목만으로 제한한다. TP는 실시간 데이터가 아니므로 이 정도로 충분하다
 - 대상 사이트의 이용약관 / robots를 존중하고, 무작정 자주 긁지 않는다
@@ -219,7 +225,7 @@
 ### 7.3 업데이트 동작
 
 - 앱을 열 때 + "새 TP 확인" 버튼 누를 때 업데이트
-- 현재가는 앱을 열 때 + "[현재가 업데이트]" 버튼 누를 때 `prices.json`으로 업데이트
+- 현재가는 앱을 열 때 + "[현재가 업데이트]" 버튼 누를 때 앱 안에서 직접 가져와서 업데이트
 - 백그라운드 자동 업데이트는 하지 않음
 
 ## 8. 데이터 모델
@@ -232,6 +238,7 @@
 - priceUpdatedAt: 현재가 기준 시점
 - isHero: 대표 종목 여부 (1개만 true)
 - watchlistOrder: 리스트 순서
+- 종목 추가: `관심 종목` 헤더의 `+ 종목 추가`에서 한다. TP가 없어도 종목만 먼저 추가할 수 있다. 검색은 이름 / 코드로, 후보가 없으면 종목명 + 6자리 코드 직접 입력으로 빠진다. 이미 있는 코드는 중복으로 만들지 않고 `이미 관심 종목에 있음`으로 표시한다. TP가 없는 종목은 현재가 / 분포 / 컨센서스 / 상승여력을 `0`으로 채우지 않고 `TP 없음` 상태로 표시한다. TP가 없는 종목 행 탭은 대표 교체가 아니라 첫 TP 추가로 연결한다
 
 ### 8.2 Broker (증권사)
 
@@ -263,9 +270,12 @@
 
 ### 9.1 로컬 DB
 
-- IndexedDB + Dexie.js 사용
-- DB는 폰 안에만 존재. 정적 서버에는 올라가지 않음
-- 폰을 바꾸거나 브라우저 사이트 데이터를 지우면 DB도 같이 날아감
+- 앱 안 SQLite 사용 (`@capacitor-community/sqlite`). IndexedDB / Dexie.js는 사용하지 않는다
+- 테이블: `stocks(code PK, name, currentPrice, change, changeRate, updatedAt, isHero, watchlistOrder)`, `target_prices(id PK, stockCode, broker, color, targetPrice, reportDate, sourceUrl, createdAt)`
+- DB는 폰 안에만 존재. 서버에는 올라가지 않음
+- TP 이력은 덮어쓰지 않고 계속 쌓는다 (8.4). 10년을 쌓아도 수십 MB 수준이라 SQLite로 충분하다. DuckDB는 앱 DB로 사용하지 않고, 필요하면 PC 분석용으로만 쓴다 (9.4 유지)
+- 웹(브라우저)에서 열 때는 localStorage 폴백으로 동작한다. 웹은 개발 / 확인용이고, 실사용은 APK이다
+- 폰을 바꾸면 백업 JSON으로 복원한다. 브라우저 사이트 데이터 삭제로는 SQLite가 날아가지 않는다
 
 ### 9.2 Export / Import (필수 기능)
 
@@ -293,11 +303,11 @@
 
 - TP 1건은 약 200~300 바이트 수준이다
 - 많이 잡아도 (종목 100개 × 증권사 20곳 × 연 12회 업데이트 × 5년 = 약 120,000건) JSON 기준 30~50MB 수준이다
-- 실제 관심종목은 10~20개 수준이므로, 현실적으로는 연 수천 건 수준으로 IndexedDB로 충분하다
+- 실제 관심종목은 10~20개 수준이므로, 현실적으로는 연 수천 건 수준으로 SQLite로 충분하다
 - DuckDB를 브라우저(WASM)로 올리면 첫 로딩이 무거워지고, PWA와의 궁합이 IndexedDB보다 나쁘며, 코드가 복잡해진다
 - DuckDB의 강점은 수백만~수억 건 집계, Parquet 직접 쿼리, PC 분석용이다. 이 앱의 조회는 "최신 TP 수십 건", "이력 수백 건" 수준이라 필요하지 않다
 - 대응 방식:
-  - 앱 안 DB는 IndexedDB 그대로 유지
+  - 앱 안 DB는 SQLite를 사용한다. IndexedDB / Dexie.js는 사용하지 않는다 (9.1과 동일)
   - 커지면 앱에서 JSON / CSV / Parquet로 export해서 PC에서 DuckDB로 분석한다
   - 종목이 1,000개를 넘거나 이력이 수백만 건이 될 때만 DuckDB 도입을 재검토하고, 그때도 앱 전체가 아니라 "분석용"으로만 붙인다
 
@@ -316,15 +326,16 @@
 - 푸시 알림 (TP 변경 알림)
 - 실시간 시세 스트리밍
 - 유료 API 연동
-- Play 스토어 배포 / APK 빌드
+- Play 스토어 배포
 - 다크 모드 완성
 
 ## 12. 작업 순서
 
-1. 이 SPEC.md 확정
-2. SPEC 기준으로 PWA 목업 → 실제 동작하는 앱으로 전환
-3. 수동 입력 + CSV 가져오기 + 로컬 DB 저장 구현
-4. Export / Import (JSON / CSV) 구현
-5. 분포 + 리스트 + 상단 교체 동작 검증
-6. 반자동 수집 (2단계, GitHub Actions → tp.json → PWA 확인 후 저장) 구현
-7. 필요 시 Capacitor로 APK 전환 검토
+1. 이 SPEC.md 확정 (v1.4.1: A안 + 모순 정리 + Actions 미사용 확정)
+1-1. 새로 클론 시 `scripts/setup-env.ps1` → `scripts/build-apk.ps1` 순서로 빌드 (README 참조)
+2. Capacitor 스캐폴드 + 앱 안 SQLite 저장소로 전환 (localStorage 폴백 유지)
+3. 종목 추가 UI (검색 + 직접 입력, TP 없는 종목은 `TP 없음` 상태) 구현
+4. 현재가 직접 가져오기 (APK 네이티브 직접 호출, 웹은 prices.json 폴백) 구현
+5. 수동 입력 + CSV 가져오기 + Export / Import (JSON / CSV) 유지 및 검증
+6. 분포 + 리스트 + 상단 교체 동작 검증
+7. TP 이력 추이 그래프 (나중에, 종목 1개 + 증권사 1개 기준)
