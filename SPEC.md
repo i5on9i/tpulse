@@ -1,8 +1,9 @@
 # SPEC.md — TPulse (주식 목표가(TP) PWA)
 
 > Single source of truth. 이 문서가 바뀌지 않으면 코드는 이 문서대로 동작한다.
-> 상태: v1.3 (2026-12-14) — prices.json 현재가 갱신 방식 추가 (GitHub Actions → prices.json → PWA)
+> 상태: v1.3.3 (2026-12-14) — 네이버 응답 CP949 디코딩 폴백 + 빈 파일 작성 금지 + 로컬 mock 테스트
 > 범위: UI 디자인 목업에서 시작한 요구사항 + PWA / 로컬 DB / TP 수집 / 백업까지 정리한 버전
+> 테스트 방법은 README.md의 "테스트 — push 전에 로컬에서 먼저"를 따른다
 
 ---
 
