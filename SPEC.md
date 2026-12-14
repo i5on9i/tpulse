@@ -1,7 +1,7 @@
 # SPEC.md — TPulse (주식 목표가(TP) PWA)
 
 > Single source of truth. 이 문서가 바뀌지 않으면 코드는 이 문서대로 동작한다.
-> 상태: v1.4.1 (2026-12-15) — Capacitor APK 1순위, 앱 안 SQLite, 앱 안에서 직접 현재가 가져오기 (GitHub Pages / prices.json / GitHub Actions 흐름 폐기)
+> 상태: v1.4.2 (2026-12-15) — dev proxy 추가 (개발용만, 실사용 APK 동작 변경 없음) — Capacitor APK 1순위, 앱 안 SQLite, 앱 안에서 직접 현재가 가져오기 (GitHub Pages / prices.json / GitHub Actions 흐름 폐기)
 > 변경 이력 v1.4.1: A안 채택 — `android/`는 git에 넣지 않고 `cap add android`로 생성. 9.4 / 11절 모순만 최소 diff로 수정. GitHub Actions 미사용 확정 — `scripts/*.py`는 보관용으로 이동, `scripts/*.ps1`만 로컬 빌드용으로 남김. 그 외 요구사항 변경 없음. — Capacitor APK 1순위, 앱 안 SQLite, 앱 안에서 직접 현재가 가져오기 (GitHub Pages / prices.json / GitHub Actions 흐름 폐기)
 > 범위: UI 디자인 목업에서 시작한 요구사항 + PWA / 로컬 DB / TP 수집 / 백업까지 정리한 버전
 > 테스트 방법은 README.md의 "테스트 — push 전에 로컬에서 먼저"를 따른다
@@ -163,7 +163,7 @@
   - APK로 가도 백그라운드 크롤링은 배터리 / 권한 문제로 추천하지 않음
 - **현재가 가져오기: APK에서는 CORS가 없다**
   - APK(네이티브)에서는 네이버 금융 polling API를 앱 안에서 직접 호출한다
-  - 웹(브라우저)에서 열 때는 CORS 때문에 직접 호출이 막힐 수 있어 `./prices.json` 폴백을 쓴다. 웹은 개발 / 확인용이다
+  - 웹(브라우저)에서 열 때는 CORS 때문에 직접 호출이 막힐 수 있어 `./prices.json` 폴백을 쓴다. 개발용 Vite dev proxy(`/api/naver` → 네이버)를 먼저 쓰고, 실패 시 `./prices.json` 폴백을 쓴다. proxy는 `npm run dev`에서만 동작하고, 빌드/APK에는 포함되지 않는다. 웹은 개발 / 확인용이다
   - 무료 CORS 프록시는 실사용으로 사용하지 않는다
 - **푸시 알림은 제한적**
   - iOS에서는 거의 안 되고, 안드로이드에서도 설정 필요
